@@ -9,6 +9,7 @@
 	import { desktopQuery } from '#lib/ui/breakpoints.ts';
 	import { sheetOpener } from '#lib/ui/sheet-opener.ts';
 	import AboutBlock from './AboutBlock.svelte';
+	import CreditsLink from './CreditsLink.svelte';
 	import MetaRow from './MetaRow.svelte';
 	import RegionPanelColumn from './RegionPanelColumn.svelte';
 	import RegionSheet from './RegionSheet.svelte';
@@ -75,6 +76,7 @@
 				<RegionChips {regions} selectedKey={selected?.key} {hrefFor} onActivate={activateRegion} />
 			</div>
 			<AboutBlock />
+			<CreditsLink />
 		</div>
 	</div>
 	<RegionPanelColumn

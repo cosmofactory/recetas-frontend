@@ -3,6 +3,7 @@
 	import type { Snippet } from 'svelte';
 	import type { components } from '#lib/api/schema.d.ts';
 	import Photo from '#lib/components/Photo.svelte';
+	import HeroCredit from '#lib/components/credits/HeroCredit.svelte';
 	import { variationPlace } from '#lib/content/variation-place.ts';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { DISH_HERO_SIZES } from '#lib/media.ts';
@@ -19,7 +20,7 @@
 	let { recipe, title, mediaBaseUrl, strip }: Props = $props();
 </script>
 
-<!-- The hero is above the fold, so it loads first; the <h1> names the page. -->
+<!-- The hero is above the fold, so it loads first; the <h1> names the page. A free photo's credit sits directly under it (CNT-6). -->
 <header class="recipe-header">
 	<div class="hero">
 		<Photo
@@ -32,6 +33,9 @@
 			height="var(--recipe-hero-height)"
 			radius="var(--recipe-hero-radius)"
 		/>
+		{#if recipe.photos.credit}
+			<HeroCredit author={recipe.photos.credit.author} recipeKey={recipe.recipeKey} />
+		{/if}
 	</div>
 	<div class="text">
 		<span class="eyebrow" data-testid="recipe-eyebrow"

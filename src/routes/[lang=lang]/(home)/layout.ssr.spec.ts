@@ -15,6 +15,8 @@ import {
 } from '../../../testutil/html';
 import type { Lang, Region } from '../../../testutil/map';
 import { ABOUT_COPY, ABOUT_LOCALES, LOGO } from '../../../testutil/about-copy';
+import { anchors, readText } from '../../../testutil/credit-line-html';
+import { CREDIT_COPY, CREDIT_LOCALES, creditsHref } from '../../../testutil/photo-credits-copy';
 
 // FE-4 PR 2, the home shell rendered on the server (svelte/server). Stage
 // FE-4 -> Small decisions: home (/:lang/) and /:lang/regions/:regionKey
@@ -1251,6 +1253,63 @@ describe(
 			const tags = startTags(await renderHome({ lang: 'en', path: '/en/' }));
 			const dialogs = tags.filter((t) => t.attrs.role === 'dialog');
 			expect(dialogs.map((t) => t.attrs['data-state'])).toEqual(['hidden']);
+		});
+	}
+);
+
+// CNT-6 (D-CNT6-5): "There is no footer, so the [Credits] page is linked …
+// from a 'Photo credits' link under the home page's 'How Spain really cooks'
+// block" (the mockup: a small link right under the about paragraph). The
+// about block is Regional only, so the link is too. Pinned: one link reading
+// the Credits page title, to /:lang/credits, after the about paragraph.
+// Owner decision (2026-12-09): the link is mobile only, so it sits in a
+// .mobile-only wrapper outside the about <section> (the desktop home keeps
+// fitting the viewport, and the about block keeps no links, D-FE9-9).
+describe(
+	'(home) layout: the Photo credits link (CNT-6)',
+	{ timeout: COLD_COMPILE_TIMEOUT_MS },
+	() => {
+		const creditLinks = (html: string, lang: Lang) =>
+			anchors(html).filter((a) => a.href === creditsHref(lang));
+
+		for (const lang of CREDIT_LOCALES) {
+			const title = CREDIT_COPY[lang].title;
+
+			it(`/${lang}/: one "${title}" link to ${creditsHref(lang)}`, async () => {
+				const links = creditLinks(await renderHome({ lang }), lang);
+				expect(links.map((a) => a.text)).toEqual([title]);
+			});
+
+			it(`/${lang}/: the link comes after the about paragraph`, async () => {
+				const text = readText(await renderHome({ lang }));
+				const bodyEnd = ABOUT_COPY[lang].body.slice(-20);
+				expect(text.indexOf(bodyEnd), 'got no about paragraph').toBeGreaterThan(-1);
+				expect(text.indexOf(title), `want "${title}" after the about paragraph`).toBeGreaterThan(
+					text.indexOf(bodyEnd)
+				);
+			});
+
+			it(`/${lang}/: the link is mobile only, outside the about block`, async () => {
+				const html = await renderHome({ lang });
+				const linkAt = html.indexOf(`href="${creditsHref(lang)}"`);
+				expect(linkAt, 'got no link to the Credits page').toBeGreaterThan(-1);
+				const wrapperAt = html.lastIndexOf('<div', linkAt);
+				const wrapper = /class="([^"]*)"/.exec(html.slice(wrapperAt, linkAt))?.[1] ?? '';
+				expect(wrapper.split(/\s+/), 'want a .mobile-only wrapper').toContain('mobile-only');
+				const aboutEnd = html.lastIndexOf('</section>', linkAt);
+				const aboutStart = html.lastIndexOf('<section', linkAt);
+				expect(aboutEnd, 'want the link after the about block closes').toBeGreaterThan(aboutStart);
+			});
+
+			it(`/${lang}/?tab=popular: no link to the Credits page`, async () => {
+				const html = await renderHome({ lang, path: `/${lang}/?tab=popular` });
+				expect(creditLinks(html, lang)).toEqual([]);
+			});
+		}
+
+		it('/en/regions/gal: the link is there (a region is the Regional tab)', async () => {
+			const links = creditLinks(await renderHome({ lang: 'en', path: '/en/regions/gal' }), 'en');
+			expect(links.length, 'want one link to the Credits page').toBe(1);
 		});
 	}
 );

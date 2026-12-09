@@ -1,7 +1,7 @@
 import { tabLabel } from '#lib/components/home/home-header.ts';
 import { hasVariationsPage } from '#lib/content/dish-variations.ts';
 import { variationsHref } from '#lib/i18n/localized-href.ts';
-import { POPULAR, tabHref } from '#lib/ui/home-tab.ts';
+import { POPULAR, REGIONAL, tabHref } from '#lib/ui/home-tab.ts';
 import type { BackOrigin } from '#lib/ui/back-origin.ts';
 
 export type BackPillLink = { label: string; href: string };
@@ -39,6 +39,22 @@ export function recipeBackPill(
 	catalog: OriginCatalog
 ): BackPillLink {
 	if (!origin) return recipeDirectBack(recipe, lang, catalog);
+	return originBackPill(origin, catalog);
+}
+
+// CNT-6: the Credits page goes back to the page it was opened from (a
+// recipe, named by its dish, or the home by its tab); on a direct load to
+// the bare home, the mobile back link's target.
+export function creditsBackPill(
+	origin: BackOrigin | null,
+	lang: string,
+	catalog: OriginCatalog
+): BackPillLink {
+	if (!origin) return { label: tabLabel(REGIONAL), href: tabHref(REGIONAL, lang) };
+	return originBackPill(origin, catalog);
+}
+
+function originBackPill(origin: BackOrigin, catalog: OriginCatalog): BackPillLink {
 	return { label: originPageName(origin, catalog) ?? tabLabel(origin.tab), href: origin.href };
 }
 

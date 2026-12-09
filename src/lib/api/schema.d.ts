@@ -114,6 +114,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/photo-credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every credited (free) variation photo, for the Credits page.
+         * @description Lists the variations whose photos are free photos with a credit
+         *     (CNT-6, D-CNT6-3), in dish order, then the dish's variation order.
+         *     Variations with generated photos (`credit` null) are left out, and so
+         *     are dish-level credits: the list is per variation.
+         */
+        get: operations["listPhotoCredits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -187,6 +210,53 @@ export interface components {
             card: string | null;
             /** @description 16:9, widths 800 and 1600. */
             hero: string | null;
+            /** @description The author and licence of a free photo (CNT-6); `null` for a generated photo or no photo. It covers every role. */
+            credit: components["schemas"]["PhotoCredit"] | null;
+        };
+        /**
+         * @description Credit of a free photo (CNT-6, D-CNT6-2, D-CNT6-3), the same in every
+         *     locale: licence codes and names are never translated. The site shows
+         *     "Photo: {author} · {licence}", the author linked to `sourceUrl`, the
+         *     licence to `licenseUrl`, plus " · cropped" when `cropped`.
+         */
+        PhotoCredit: {
+            author: string;
+            /** @description The author's profile page (http or https); `null` when the source has none. */
+            authorUrl: string | null;
+            /**
+             * @description SPDX-style code; CC0, the Public Domain Mark, CC BY or CC BY-SA 2.0-4.0.
+             * @example CC-BY-SA-4.0
+             */
+            license: string;
+            /** @description The licence deed (https). */
+            licenseUrl: string;
+            /** @description The photo's page at its source, e.g. Wikimedia Commons (https). */
+            sourceUrl: string;
+            /** @description The photo's title at its source; `null` when it has none. */
+            title: string | null;
+            /** @description The site shows a crop of the original. */
+            cropped: boolean;
+        };
+        /** @description The Credits page's list, wrapped in an object. */
+        PhotoCredits: {
+            /** @description In dish order, then the dish's variation order. Empty before the first import or when no photo is free. */
+            credits: components["schemas"]["CreditedPhoto"][];
+        };
+        /** @description One variation whose photos are a credited free photo, named as on its recipe page. */
+        CreditedPhoto: {
+            dishKey: components["schemas"]["Slug"];
+            dishName: string;
+            dishNameEs: string;
+            regionKey: components["schemas"]["Slug"];
+            /** @description The region's name; `null` exactly when `regionKey` is `esp`. */
+            regionName: string | null;
+            /** @description Set exactly when `regionKey` is `esp`; `null` for a regional variation. */
+            variationSlug: string | null;
+            recipeKey: components["schemas"]["Slug"];
+            /** @description The variation name. */
+            name: string;
+            nameEs: string;
+            credit: components["schemas"]["PhotoCredit"];
         };
         Region: {
             key: components["schemas"]["Slug"];
@@ -534,6 +604,34 @@ export interface operations {
             304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listPhotoCredits: {
+        parameters: {
+            query?: {
+                /** @description Locale of the human-readable fields. An unknown value is a 400. */
+                lang?: components["parameters"]["Lang"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The credited variation photos. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoCredits"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
             500: components["responses"]["Internal"];
         };
     };

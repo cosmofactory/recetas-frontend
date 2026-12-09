@@ -25,7 +25,8 @@ export function createMockSource(bundle: ContentBundle): CatalogSource {
 		getRecipe: (lang, { dishKey, regionKey }) =>
 			find(view(lang).recipes, recipePath(dishKey, regionKey), 'recipe'),
 		getSpainWideRecipe: (lang, { dishKey, variationSlug }) =>
-			find(view(lang).recipes, spainWideRecipePath(dishKey, variationSlug), 'recipe')
+			find(view(lang).recipes, spainWideRecipePath(dishKey, variationSlug), 'recipe'),
+		listPhotoCredits: async (lang) => view(lang).photoCredits
 	};
 }
 

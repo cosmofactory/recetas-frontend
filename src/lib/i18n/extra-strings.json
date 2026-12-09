@@ -141,5 +141,31 @@
 			"minutes": "мин",
 			"tips": "Советы"
 		}
+	},
+	"credits": {
+		"en": {
+			"photo": "Photo:",
+			"cropped": "cropped",
+			"source": "source",
+			"title": "Photo credits",
+			"intro": "Photos of real dishes come from Wikimedia Commons and Openverse and are used under their licences. The other photos are illustrations made for Asadorov.",
+			"empty": "No photos of real dishes are used yet."
+		},
+		"es": {
+			"photo": "Foto:",
+			"cropped": "recortada",
+			"source": "fuente",
+			"title": "Créditos de las fotos",
+			"intro": "Las fotos de platos reales proceden de Wikimedia Commons y Openverse y se usan según sus licencias. Las demás fotos son ilustraciones hechas para Asadorov.",
+			"empty": "Todavía no hay fotos de platos reales."
+		},
+		"ru": {
+			"photo": "Фото:",
+			"cropped": "кадрировано",
+			"source": "источник",
+			"title": "Авторы фотографий",
+			"intro": "Фотографии настоящих блюд взяты из Wikimedia Commons и Openverse и используются по их лицензиям. Остальные фотографии — иллюстрации, сделанные для Asadorov.",
+			"empty": "Фотографий настоящих блюд пока нет."
+		}
 	}
 }

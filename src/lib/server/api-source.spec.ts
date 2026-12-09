@@ -19,6 +19,7 @@ import {
 	type FetchHandler
 } from '../../testutil/fake-fetch';
 import { loadExport } from '../../testutil/load-export';
+import { expectedCreditedPhotos } from '../../testutil/credited-bundle';
 
 // FE-2: the typed API client behind CatalogSource. Paths and `lang` follow
 // api/openapi.yaml; API 404 -> NotFoundError, 5xx/timeout/unreachable ->
@@ -234,4 +235,51 @@ describe('createApiSource list cache', () => {
 			);
 		});
 	}
+});
+
+// CNT-6 (recetas-backend#25): GET /v1/photo-credits?lang= answers
+// `{ credits: [CreditedPhoto] }`; the CatalogSource's listPhotoCredits(lang)
+// resolves to the `credits` array, in the API's order. Errors map like
+// every other call. Not pinned: whether it is cached like the lists.
+describe('createApiSource listPhotoCredits (CNT-6)', () => {
+	type WithCredits = CatalogSource & { listPhotoCredits(lang: string): Promise<unknown[]> };
+	const PATH = '/v1/photo-credits';
+
+	// A missing method fails as an assertion, not a TypeError.
+	function listPhotoCredits(s: CatalogSource, lang = 'ru') {
+		const source = s as WithCredits;
+		expect(source.listPhotoCredits, 'want listPhotoCredits on the CatalogSource').toBeTypeOf(
+			'function'
+		);
+		return source.listPhotoCredits(lang);
+	}
+
+	for (const lang of ['en', 'es', 'ru']) {
+		it(`GETs ${PATH}?lang=${lang} and returns the credits array`, async () => {
+			const body = { credits: expectedCreditedPhotos(lang as 'en' | 'es' | 'ru') };
+			const { source, calls } = await sourceWith(respondJson(200, body, { etag: ETAG }));
+			expect(await listPhotoCredits(source, lang)).toEqual(body.credits);
+			expect(calls, `got ${calls.length} requests, want 1`).toHaveLength(1);
+			expect(`${calls[0].url.origin}${calls[0].url.pathname}`).toBe(`${BASE_URL}${PATH}`);
+			expect(calls[0].url.searchParams.get('lang')).toBe(lang);
+		});
+	}
+
+	it('an empty list (no free photo yet) is []', async () => {
+		const { source } = await sourceWith(respondJson(200, { credits: [] }, { etag: ETAG }));
+		expect(await listPhotoCredits(source)).toEqual([]);
+	});
+
+	it('API 500 rejects with UnavailableError', async () => {
+		const UnavailableError = await errorClass('UnavailableError');
+		const { source } = await sourceWith(respondApiError(500, 'internal'));
+		await expect(listPhotoCredits(source)).rejects.toBeInstanceOf(UnavailableError);
+	});
+
+	it('an unreachable backend rejects with UnavailableError after one retry', async () => {
+		const UnavailableError = await errorClass('UnavailableError');
+		const { source, calls } = await sourceWith(failNetwork());
+		await expect(listPhotoCredits(source)).rejects.toBeInstanceOf(UnavailableError);
+		expect(calls, `got ${calls.length} requests, want 2`).toHaveLength(2);
+	});
 });

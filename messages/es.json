@@ -144,5 +144,11 @@
 	],
 	"recipe_hours": "h",
 	"recipe_minutes": "min",
-	"recipe_tips": "Trucos"
+	"recipe_tips": "Trucos",
+	"credits_photo": "Foto:",
+	"credits_cropped": "recortada",
+	"credits_source": "fuente",
+	"credits_title": "Créditos de las fotos",
+	"credits_intro": "Las fotos de platos reales proceden de Wikimedia Commons y Openverse y se usan según sus licencias. Las demás fotos son ilustraciones hechas para Asadorov.",
+	"credits_empty": "Todavía no hay fotos de platos reales."
 }

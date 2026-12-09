@@ -1,5 +1,15 @@
-import type { Dish, Lang, Photos, Recipe, Region, RegionDetail } from '../catalog-source.ts';
 import type {
+	CreditedPhoto,
+	Dish,
+	Lang,
+	PhotoCredit,
+	Photos,
+	Recipe,
+	Region,
+	RegionDetail
+} from '../catalog-source.ts';
+import type {
+	BundleCredit,
 	BundleDish,
 	BundlePhotos,
 	BundleRecipe,
@@ -11,13 +21,16 @@ import { parseCourse, parseSeason, parseUnit } from './enums.ts';
 import { withValidTileColor } from '../region-colour.ts';
 import { byDisplayOrder, regionRanks } from './importance.ts';
 import { isSpainWide, SPAIN_WIDE_KEY } from '#lib/content/spain-wide.ts';
+import { creditedPhotos } from './photo-credits.ts';
+import { validCredit } from '../photo-credit.ts';
 
 // Maps the import bundle into the API's response bodies for one locale, the
 // way the backend does after `make seed`: dishes in display order (importance
 // score, then bundle order; `order` is the 1-based position), a dish's
 // variations in region order with their regionRank, then its Spanish (esp)
 // variations in bundle order with no region name or rank (BE-9 D-ESP-3..5),
-// Spanish text rides along as *Es, and a missing photo is a set of null roles.
+// Spanish text rides along as *Es, and a missing photo is a set of null roles
+// with no credit.
 
 const SPANISH: Lang = 'es';
 
@@ -28,6 +41,8 @@ export type CatalogView = {
 	regionDetails: Map<string, RegionDetail>;
 	// Keyed by recipePath(dishKey, regionKey), or spainWideRecipePath.
 	recipes: Map<string, Recipe>;
+	// GET /v1/photo-credits (CNT-6): the credited variations, in dish order.
+	photoCredits: CreditedPhoto[];
 };
 
 type Context = {
@@ -58,7 +73,8 @@ export function buildView(bundle: ContentBundle, lang: Lang): CatalogView {
 		dishes,
 		dishesByKey: new Map(dishes.map((d) => [d.key, d])),
 		regionDetails: new Map(regions.map((r) => [r.key, toRegionDetail(r, ctx)])),
-		recipes: new Map(ctx.dishes.flatMap((d) => dishRecipes(d, ctx)))
+		recipes: new Map(ctx.dishes.flatMap((d) => dishRecipes(d, ctx))),
+		photoCredits: creditedPhotos(dishes)
 	};
 }
 
@@ -75,8 +91,20 @@ function context(bundle: ContentBundle, lang: Lang): Context {
 	};
 }
 
-function toPhotos(photos: BundlePhotos): Photos {
-	return { thumb: photos?.thumb ?? null, card: photos?.card ?? null, hero: photos?.hero ?? null };
+// `owner` (a dish key or recipeKey) names the photo if its credit is invalid.
+function toPhotos(photos: BundlePhotos, owner: string): Photos {
+	return {
+		thumb: photos?.thumb ?? null,
+		card: photos?.card ?? null,
+		hero: photos?.hero ?? null,
+		credit: validCredit(toCredit(photos?.credit), owner)
+	};
+}
+
+// The API sends every optional credit field, as null when missing.
+function toCredit(credit: BundleCredit | null | undefined): PhotoCredit | null {
+	if (!credit) return null;
+	return { ...credit, authorUrl: credit.authorUrl ?? null, title: credit.title ?? null };
 }
 
 function lookup<T>(map: Map<string, T>, key: string, what: string): T {
@@ -130,7 +158,7 @@ function variationFields(v: BundleVariation, ctx: Context) {
 		name: v.name[ctx.lang],
 		nameEs: v.name[SPANISH],
 		description: v.description[ctx.lang],
-		photos: toPhotos(v.photos)
+		photos: toPhotos(v.photos, v.recipeKey)
 	};
 }
 
@@ -151,7 +179,7 @@ function toDish(dish: BundleDish, index: number, ctx: Context): Dish {
 		flags: dish.flags,
 		course: parseCourse(dish.course),
 		season: parseSeason(dish.season),
-		photos: toPhotos(dish.photos),
+		photos: toPhotos(dish.photos, dish.key),
 		variations: byRegionOrder(dish.variations, ctx).map((v) => toVariationSummary(v, ctx))
 	};
 }
@@ -166,7 +194,7 @@ function toRegionVariation(dish: BundleDish, v: BundleVariation, ctx: Context) {
 		name: v.name[ctx.lang],
 		nameEs: v.name[SPANISH],
 		description: v.description[ctx.lang],
-		photos: toPhotos(v.photos)
+		photos: toPhotos(v.photos, v.recipeKey)
 	};
 }
 

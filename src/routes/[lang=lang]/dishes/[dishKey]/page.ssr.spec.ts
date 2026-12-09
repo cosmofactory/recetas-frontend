@@ -82,7 +82,8 @@ type RenderSpec = {
 const photos = (prefix: string): Photos => ({
 	thumb: `${prefix}/thumb-1a2b`,
 	card: `${prefix}/card-1a2b`,
-	hero: `${prefix}/hero-1a2b`
+	hero: `${prefix}/hero-1a2b`,
+	credit: null
 });
 
 function withPhotos(dish: Dish): Dish {

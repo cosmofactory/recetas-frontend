@@ -25,7 +25,8 @@ import '#lib/styles/tokens.css';
 // decorative and hidden from assistive tech, like <img alt="">.
 
 type Photos = components['schemas']['Photos'];
-type Role = keyof Photos;
+// `credit` (CNT-6) describes the photo; it is not a role.
+type Role = Exclude<keyof Photos, 'credit'>;
 type PhotoProps = {
 	photos: Photos | null;
 	role: Role;
@@ -48,7 +49,8 @@ const PLACEHOLDER_B = 'rgb(239, 230, 210)';
 const PHOTOS: Photos = {
 	thumb: 'dishes/tortilla/gal/thumb-3f9a1c2b',
 	card: 'dishes/tortilla/gal/card-3f9a1c2b',
-	hero: 'dishes/tortilla/gal/hero-3f9a1c2b'
+	hero: 'dishes/tortilla/gal/hero-3f9a1c2b',
+	credit: null
 };
 
 type Box = { width: number; height: number };

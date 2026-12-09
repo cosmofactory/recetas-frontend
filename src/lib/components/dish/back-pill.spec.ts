@@ -188,3 +188,37 @@ describe('recipeBackPill for a dish with one variation (FE-11)', () => {
 		expect(got).toEqual({ label: 'Popular', href: '/en/?tab=popular&f=mains' });
 	});
 });
+
+// CNT-6: the Credits page's back pill names the page it was opened from (a
+// recipe by its dish, the home by its tab); on a direct load it goes to the
+// bare (Regional) home, like the mobile back link.
+describe('creditsBackPill (CNT-6)', () => {
+	type CreditsBackPill = (
+		origin: BackOrigin | null,
+		lang: string,
+		catalog: OriginCatalog
+	) => BackPillLink;
+	const load = () =>
+		loadExport<CreditsBackPill>('src/lib/components/dish/back-pill.ts', 'creditsBackPill');
+
+	it('a direct load goes to the Regional home', async () => {
+		expect((await load())(null, 'es', CATALOG)).toEqual({ label: 'Regional', href: '/es/' });
+	});
+
+	it("from a recipe it names the recipe's dish and goes back to the recipe", async () => {
+		const origin: BackOrigin = {
+			href: '/en/dishes/tortilla/gal',
+			from: 'variations',
+			tab: 'regional'
+		};
+		expect((await load())(origin, 'en', CATALOG)).toEqual({
+			label: 'Tortilla de patatas',
+			href: '/en/dishes/tortilla/gal'
+		});
+	});
+
+	it('from the home it names the home tab', async () => {
+		const origin: BackOrigin = { href: '/en/', from: 'home', tab: 'regional' };
+		expect((await load())(origin, 'en', CATALOG)).toEqual({ label: 'Regional', href: '/en/' });
+	});
+});

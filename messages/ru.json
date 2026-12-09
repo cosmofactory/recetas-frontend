@@ -148,5 +148,11 @@
 	],
 	"recipe_hours": "ч",
 	"recipe_minutes": "мин",
-	"recipe_tips": "Советы"
+	"recipe_tips": "Советы",
+	"credits_photo": "Фото:",
+	"credits_cropped": "кадрировано",
+	"credits_source": "источник",
+	"credits_title": "Авторы фотографий",
+	"credits_intro": "Фотографии настоящих блюд взяты из Wikimedia Commons и Openverse и используются по их лицензиям. Остальные фотографии — иллюстрации, сделанные для Asadorov.",
+	"credits_empty": "Фотографий настоящих блюд пока нет."
 }

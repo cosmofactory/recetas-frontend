@@ -47,6 +47,9 @@ import {
 //   variation's Recipe page is /:lang/dishes/:dishKey/esp/:variationSlug, and
 //   a dish with exactly one variation in total has no Variations page (its
 //   URL 301s to the recipe), so that dish URL is left out.
+// - CNT-6 (D-CNT6-5): the Credits page /:lang/credits is listed too.
+//   Assumption: it is indexable like every other page (the stage file
+//   doesn't say; it is a real page with its own URL in every locale).
 
 const ROUTE = 'src/routes/sitemap.xml/+server.ts';
 const ORIGIN = 'https://asadorov.es';
@@ -115,6 +118,8 @@ function pagePaths(dishes: Dish[], regionKeys: string[]): string[] {
 	return [
 		'/',
 		'/?tab=popular',
+		// CNT-6: the Credits page, indexable like every page.
+		'/credits',
 		...regionKeys.map((key) => `/regions/${key}`),
 		...withVariationsPage.map((dish) => `/dishes/${dish.key}`),
 		...dishes.flatMap((dish) =>
@@ -169,7 +174,7 @@ describe('GET /sitemap.xml: the document', () => {
 });
 
 describe('GET /sitemap.xml: the URLs', () => {
-	it(`lists (2 + regions + Variations pages + variations) × 3 = ${MOCK_SITEMAP_URL_COUNT} URLs`, async () => {
+	it(`lists (3 + regions + Variations pages + variations) × 3 = ${MOCK_SITEMAP_URL_COUNT} URLs`, async () => {
 		const { entries } = parseSitemap((await sitemap()).body);
 		expect(entries.length, `got ${entries.length} <url>`).toBe(MOCK_SITEMAP_URL_COUNT);
 		expect((await expectedLocs()).length, 'the fixture count drifted').toBe(MOCK_SITEMAP_URL_COUNT);
@@ -186,6 +191,13 @@ describe('GET /sitemap.xml: the URLs', () => {
 		for (const { loc } of entries) {
 			const canonical = headLinks(ORIGIN, new URL(loc)).canonical;
 			expect(loc, `got ${loc}, want its canonical ${canonical}`).toBe(canonical);
+		}
+	});
+
+	it('includes the Credits page in every locale (CNT-6)', async () => {
+		const locs = parseSitemap((await sitemap()).body).entries.map((e) => e.loc);
+		for (const lang of locales) {
+			expect(locs, `want ${ORIGIN}/${lang}/credits`).toContain(`${ORIGIN}/${lang}/credits`);
 		}
 	});
 
@@ -290,7 +302,10 @@ describe('GET /sitemap.xml: escaping', () => {
 	it('stays well-formed XML when a key holds &, < or "', async () => {
 		const { body } = await sitemap({ source: oddKeySource() });
 		const { entries } = parseSitemap(body);
-		expect(entries.length, 'want home, Popular, the dish and its 2 variations × 3').toBe(5 * 3);
+		expect(
+			entries.length,
+			'want home, Popular, Credits (CNT-6), the dish and its 2 variations × 3'
+		).toBe(6 * 3);
 	});
 
 	it('the raw document has no unescaped & anywhere', async () => {

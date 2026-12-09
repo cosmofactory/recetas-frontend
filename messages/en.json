@@ -140,5 +140,11 @@
 	],
 	"recipe_hours": "h",
 	"recipe_minutes": "min",
-	"recipe_tips": "Tips"
+	"recipe_tips": "Tips",
+	"credits_photo": "Photo:",
+	"credits_cropped": "cropped",
+	"credits_source": "source",
+	"credits_title": "Photo credits",
+	"credits_intro": "Photos of real dishes come from Wikimedia Commons and Openverse and are used under their licences. The other photos are illustrations made for Asadorov.",
+	"credits_empty": "No photos of real dishes are used yet."
 }

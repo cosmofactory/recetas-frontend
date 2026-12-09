@@ -20,7 +20,7 @@ type PhotoProps = {
 
 const BAD = 'https://evil.example/card-3f9a1c2b';
 const PROPS: PhotoProps = {
-	photos: { thumb: null, card: BAD, hero: null },
+	photos: { thumb: null, card: BAD, hero: null, credit: null },
 	role: 'card',
 	sizes: '100vw',
 	alt: 'Tortilla de patatas',

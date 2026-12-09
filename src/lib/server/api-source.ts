@@ -2,11 +2,17 @@ import createClient from 'openapi-fetch';
 import type { paths } from '#lib/api/schema.d.ts';
 import { NotFoundError, UnavailableError } from './api-errors.ts';
 import { createListCache, type ListFetchResult } from './catalog-cache.ts';
-import type { CatalogSource, Lang, Region } from './catalog-source.ts';
+import type { CatalogSource, Dish, Lang, Recipe, Region } from './catalog-source.ts';
 import { FIRST_SERVER_ERROR, NOT_FOUND, NOT_MODIFIED, OK } from '#lib/http-status.ts';
 import { resilientFetch } from './resilient-fetch.ts';
 import { tracingMiddleware } from './api-tracing.ts';
 import { withValidTileColor } from './region-colour.ts';
+import {
+	validCreditedPhotos,
+	withValidCredit,
+	withValidDishCredits,
+	withValidRegionCredits
+} from './photo-credit.ts';
 
 // The CatalogSource backed by the Go API (api/openapi.yaml), reached over the
 // internal network (stack.md X4). The /v1/regions and /v1/dishes lists go
@@ -39,31 +45,50 @@ export function createApiSource(options: ApiSourceOptions): CatalogSource {
 	return {
 		listRegions: (lang) => regions.get(lang),
 		listDishes: (lang) => dishes.get(lang),
+		listPhotoCredits: listPhotoCredits(client),
 		...detailCalls(client)
 	};
 }
 
 // The detail calls skip the list cache: each is one API request.
-function detailCalls(client: Client): Omit<CatalogSource, 'listRegions' | 'listDishes'> {
+function detailCalls(
+	client: Client
+): Omit<CatalogSource, 'listRegions' | 'listDishes' | 'listPhotoCredits'> {
 	return {
 		getRegion: async (lang, regionKey) =>
-			withValidTileColor(
-				await one(
-					client.GET('/v1/regions/{regionKey}', {
-						params: { path: { regionKey }, query: { lang } }
-					})
+			withValidRegionCredits(
+				withValidTileColor(
+					await one(
+						client.GET('/v1/regions/{regionKey}', {
+							params: { path: { regionKey }, query: { lang } }
+						})
+					)
 				)
 			),
-		getDish: (lang, dishKey) =>
-			one(client.GET('/v1/dishes/{dishKey}', { params: { path: { dishKey }, query: { lang } } })),
+		getDish: async (lang, dishKey) =>
+			withValidDishCredits(
+				await one(
+					client.GET('/v1/dishes/{dishKey}', { params: { path: { dishKey }, query: { lang } } })
+				)
+			),
+		...recipeCalls(client)
+	};
+}
+
+function recipeCalls(client: Client): Pick<CatalogSource, 'getRecipe' | 'getSpainWideRecipe'> {
+	const recipe = async (pending: Promise<ApiResult<Recipe>>) => {
+		const found = await one(pending);
+		return withValidCredit(found, found.recipeKey);
+	};
+	return {
 		getRecipe: (lang, path) =>
-			one(
+			recipe(
 				client.GET('/v1/dishes/{dishKey}/variations/{regionKey}/recipe', {
 					params: { path, query: { lang } }
 				})
 			),
 		getSpainWideRecipe: (lang, path) =>
-			one(
+			recipe(
 				client.GET('/v1/dishes/{dishKey}/variations/esp/{variationSlug}/recipe', {
 					params: { path, query: { lang } }
 				})
@@ -71,7 +96,7 @@ function detailCalls(client: Client): Omit<CatalogSource, 'listRegions' | 'listD
 	};
 }
 
-// Colours are checked once per fetched list, not on every cached read.
+// Colours and credits are checked once per fetched list, not on every cached read.
 function listRegions(client: Client) {
 	return async (lang: Lang, etag?: string): Promise<ListFetchResult<Region[]>> => {
 		const result = await list(
@@ -83,8 +108,21 @@ function listRegions(client: Client) {
 }
 
 function listDishes(client: Client) {
-	return (lang: Lang, etag?: string) =>
-		list(client.GET('/v1/dishes', { params: { query: { lang } }, headers: validator(etag) }));
+	return async (lang: Lang, etag?: string): Promise<ListFetchResult<Dish[]>> => {
+		const result = await list(
+			client.GET('/v1/dishes', { params: { query: { lang } }, headers: validator(etag) })
+		);
+		if (result.status === NOT_MODIFIED) return result;
+		return { ...result, body: result.body.map(withValidDishCredits) };
+	};
+}
+
+// Read only by the Credits page, so it skips the list cache like a detail call.
+function listPhotoCredits(client: Client) {
+	return async (lang: Lang) =>
+		validCreditedPhotos(
+			(await one(client.GET('/v1/photo-credits', { params: { query: { lang } } }))).credits
+		);
 }
 
 function validator(etag?: string): Record<string, string> {

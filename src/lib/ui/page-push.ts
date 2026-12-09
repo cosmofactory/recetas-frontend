@@ -25,7 +25,10 @@ const ROUTE_DEPTH: Record<string, number> = {
 	'/[lang=lang]/(home)/regions/[regionKey]': HOME_DEPTH,
 	'/[lang=lang]/dishes/[dishKey]': 1,
 	'/[lang=lang]/dishes/[dishKey]/[regionKey]': 2,
-	'/[lang=lang]/dishes/[dishKey]/esp/[variationSlug]': 2
+	'/[lang=lang]/dishes/[dishKey]/esp/[variationSlug]': 2,
+	// CNT-6: opened from a recipe's photo credit (or the mobile home), so it
+	// sits above the recipe: going there pushes, Back pops.
+	'/[lang=lang]/credits': 3
 };
 
 export function depthOf(target: RouteTarget): number | undefined {

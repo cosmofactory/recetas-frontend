@@ -34,6 +34,8 @@ export const DISH_ROUTE_ID = '/[lang=lang]/dishes/[dishKey]';
 export const RECIPE_ROUTE_ID = '/[lang=lang]/dishes/[dishKey]/[regionKey]';
 // FE-11: a Spanish (Spain-wide) variation's Recipe page.
 export const SPAIN_WIDE_RECIPE_ROUTE_ID = '/[lang=lang]/dishes/[dishKey]/esp/[variationSlug]';
+// CNT-6: the Credits page.
+export const CREDITS_ROUTE_ID = '/[lang=lang]/credits';
 
 function matchSpainWide(lang: string, rest: string[]): Matched | undefined {
 	const [section, dishKey, esp, variationSlug, ...extra] = rest;
@@ -53,6 +55,7 @@ function matchRoute(lang: string, rest: string[]): Matched {
 		return { id: DISH_ROUTE_ID, params: { lang, dishKey: first } };
 	if (section === 'dishes' && first && second)
 		return { id: RECIPE_ROUTE_ID, params: { lang, dishKey: first, regionKey: second } };
+	if (section === 'credits' && !first) return { id: CREDITS_ROUTE_ID, params: { lang } };
 	if (section === '_dev' && first === 'ui' && !second)
 		return { id: '/[lang=lang]/_dev/ui', params: { lang } };
 	return { id: null, params: {} };
