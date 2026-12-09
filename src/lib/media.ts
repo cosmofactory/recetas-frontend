@@ -2,7 +2,8 @@ import { desktopQuery } from '#lib/ui/breakpoints.ts';
 import type { components } from '#lib/api/schema.d.ts';
 
 export type Photos = components['schemas']['Photos'];
-export type PhotoRole = keyof Photos;
+// `credit` (CNT-6) describes the photo; it is not a role.
+export type PhotoRole = Exclude<keyof Photos, 'credit'>;
 
 export type ImageSet = {
 	sources: { type: string; srcset: string }[];

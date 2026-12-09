@@ -408,7 +408,8 @@ function withThumbs(dishes: Dish[]): Dish[] {
 			photos: {
 				thumb: `dishes/${dish.key}/${v.regionKey}/thumb-1`,
 				card: `dishes/${dish.key}/${v.regionKey}/card-1`,
-				hero: `dishes/${dish.key}/${v.regionKey}/hero-1`
+				hero: `dishes/${dish.key}/${v.regionKey}/hero-1`,
+				credit: null
 			}
 		}))
 	}));

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { loadExport, repoFile } from '../../testutil/load-export';
 import {
+	CREDITS_ROUTE_ID,
 	DISH_ROUTE_ID,
 	HOME_ROUTE_ID,
 	navigation,
@@ -210,7 +211,21 @@ const cases: Case[] = [
 	{ name: 'home → the dev gallery', from: HOME, to: '/en/_dev/ui', want: 'none' },
 	{ name: 'the dev gallery → variations', from: '/en/_dev/ui', to: DISH, want: 'none' },
 	{ name: 'home → a 404', from: HOME, to: '/en/nowhere/at/all/here', want: 'none' },
-	{ name: 'a 404 → home', from: '/en/nowhere/at/all/here', to: HOME, want: 'none' }
+	{ name: 'a 404 → home', from: '/en/nowhere/at/all/here', to: HOME, want: 'none' },
+
+	// CNT-6: the Credits page sits above the recipe whose credit opens it.
+	{ name: 'recipe → credits', from: RECIPE, to: '/en/credits#tortilla-gal', want: 'push' },
+	{ name: 'Spanish recipe → credits', from: SPANISH_RECIPE, to: '/en/credits', want: 'push' },
+	{ name: 'home → credits', from: HOME, to: '/en/credits', want: 'push' },
+	{
+		name: 'back button credits → recipe',
+		type: 'popstate',
+		delta: -1,
+		from: '/en/credits',
+		to: RECIPE,
+		want: 'pop'
+	},
+	{ name: 'credits → home (back link)', from: '/en/credits', to: HOME, want: 'pop' }
 ];
 
 describe('pageDirection', () => {
@@ -257,7 +272,8 @@ describe('route ids the depth table is tested with', () => {
 		REGION_ROUTE_ID,
 		DISH_ROUTE_ID,
 		RECIPE_ROUTE_ID,
-		SPAIN_WIDE_RECIPE_ROUTE_ID
+		SPAIN_WIDE_RECIPE_ROUTE_ID,
+		CREDITS_ROUTE_ID
 	]) {
 		it(`${id} is a page in src/routes`, () => {
 			const file = `src/routes${id}/+page.svelte`;

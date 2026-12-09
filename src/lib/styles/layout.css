@@ -290,6 +290,23 @@
 	--recipe-text-max-width-desktop: 640px;
 
 	/*
+	 * Photo credits (CNT-6, D-CNT6-5, the owner-approved mockup; the design
+	 * handoff has none): a credit line is 10.5px in --ink-3 with its links
+	 * underlined faintly (the chip border's ink), 6px under the recipe hero.
+	 * The Credits page's thumbnail is 56px.
+	 */
+	--credit-font-size: 10.5px;
+	--credit-underline: var(--border-chip);
+	--credit-hero-gap: 6px;
+	--credit-thumb-size: 56px;
+	/*
+	 * The mobile StickyTopBar's height (its 38px back button, 14px padding
+	 * above and below, 1px hairline), so a row reached by #recipeKey on the
+	 * Credits page lands below the bar, not under it.
+	 */
+	--sticky-top-bar-height: 67px;
+
+	/*
 	 * The design gives no focus colour; ink is its existing high-contrast UI
 	 * colour (on every page and surface background).
 	 */

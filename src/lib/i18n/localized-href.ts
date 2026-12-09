@@ -22,6 +22,13 @@ export const recipeHref = (dishKey: string, regionKey: string, lang: Locale | st
 export const regionHref = (regionKey: string, lang: Locale | string): string =>
 	localizedHref(`/regions/${regionKey}`, lang);
 
+// The Credits page (CNT-6), /:lang/credits; with a recipeKey, that photo's
+// row, /:lang/credits#:recipeKey.
+export function creditsHref(lang: Locale | string, recipeKey?: string): string {
+	const page = localizedHref('/credits', lang);
+	return recipeKey ? `${page}#${recipeKey}` : page;
+}
+
 // A variation's Recipe page: /:lang/dishes/:dishKey/:regionKey, or for a
 // Spanish variation /:lang/dishes/:dishKey/esp/:variationSlug (BE-9).
 export function variationRecipeHref(

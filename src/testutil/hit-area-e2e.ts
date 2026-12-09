@@ -22,7 +22,7 @@ import { evaluateWith } from './in-page-e2e';
 //   over its ::before takes those points). A target whose centre is covered
 //   (by a scrim, an open sheet or overlay) isn't pressable in that state, and
 //   it and one partly off screen keep the geometric measure.
-// Two documented exceptions:
+// Three documented exceptions:
 // - Stage FE-3 -> Acceptance (FE-3:89, 2026-10-20): a chip in a wrapping row
 //   extends only half the row gap above and below, so its height must be
 //   its border box plus the row gap (its width the full 44px). FE-8
@@ -38,6 +38,11 @@ import { evaluateWith } from './in-page-e2e';
 //   map; desktop: the panel's empty-state chips). That pairing is
 //   `mapRegionsWithoutFullSizeTarget`. Every other control keeps 44px,
 //   the region chips included.
+// - D-CNT6-5 (owner, 2026-12-09): photo credit links are inline text links,
+//   exempt under WCAG 2.5.8's inline exception: the author link in the
+//   recipe's "Photo: {author}" line and the author, licence and source
+//   links of a Credits page row, i.e. exactly the links inside a credit line
+//   (`creditLinks`). Every other control on those pages keeps 44px.
 // One documented allowance (owner, 2026-11-23, PR #55): a point covered by
 // an open search dropdown or language menu counts as reached for a target
 // outside it. Those two overlays cover the page on purpose while open, and
@@ -232,6 +237,11 @@ function openOverlays(): string {
 	return '[data-testid="search-dropdown"], [role="menu"]';
 }
 
+// The D-CNT6-5 exception's scope (in-page code can't see a module constant).
+function creditLinks(): string {
+	return '[data-testid="photo-credit"] a';
+}
+
 function coveredByOverlay(el: Element, hit: Element): boolean {
 	const overlay = hit.closest(openOverlays());
 	return overlay !== null && !overlay.contains(el);
@@ -315,6 +325,7 @@ function mapRegionUnpressable(el: Element, size: Size): Undersized | null {
 }
 
 function measure(el: Element, min: number, tolerance: number): Undersized | null {
+	if (el.matches(creditLinks())) return null;
 	const { width, height } = pressableSize(el, clipped(el, ownHitBox(el)));
 	if (isMapRegion(el)) return mapRegionUnpressable(el, { width, height });
 	const minHeight = wantedHeight(el, min);
@@ -374,6 +385,7 @@ const IN_PAGE_HELPERS = [
 	isTarget,
 	targetName,
 	openOverlays,
+	creditLinks,
 	coveredByOverlay,
 	lands,
 	onScreen,

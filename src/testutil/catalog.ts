@@ -17,8 +17,9 @@ export type {
 
 export type ErrorClass = new (message?: string, options?: ErrorOptions) => Error;
 
-// How the API serves a missing photo: every role null, never `photos: null`.
-export const NO_PHOTOS: Photos = { thumb: null, card: null, hero: null };
+// How the API serves a missing photo: every role null, never `photos: null`;
+// `credit` (CNT-6) is required and null for anything but a free photo.
+export const NO_PHOTOS: Photos = { thumb: null, card: null, hero: null, credit: null };
 
 export const galicia: Region = {
 	key: 'gal',

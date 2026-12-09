@@ -350,7 +350,8 @@ test.describe('no CSP violations with photos from MEDIA_BASE_URL', () => {
 		tortilla: {
 			thumb: 'dishes/tortilla/thumb-1a2b3c4d',
 			card: 'dishes/tortilla/card-5e6f7a8b',
-			hero: 'dishes/tortilla/hero-9c0d1e2f'
+			hero: 'dishes/tortilla/hero-9c0d1e2f',
+			credit: null
 		}
 	};
 	let started: AppWithBackend | undefined;

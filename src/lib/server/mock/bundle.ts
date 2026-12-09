@@ -9,10 +9,23 @@ import type { Lang } from '../catalog-source.ts';
 type Schemas = components['schemas'];
 export type Localized = Record<Lang, string>;
 
+// CNT-6: a free photo's credit (content-bundle.schema.json photoCredit);
+// authorUrl and title may be missing.
+export type BundleCredit = {
+	author: string;
+	authorUrl?: string | null;
+	license: string;
+	licenseUrl: string;
+	sourceUrl: string;
+	title?: string | null;
+	cropped: boolean;
+};
+
 export type BundlePhotos = {
 	thumb?: string | null;
 	card?: string | null;
 	hero?: string | null;
+	credit?: BundleCredit | null;
 } | null;
 
 export type BundleRegion = {

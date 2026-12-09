@@ -64,6 +64,14 @@ export const PAGES: PageFixture[] = [
 		text: { en: 'Allioli de morter', es: 'Allioli de morter', ru: 'Альиоли · Allioli de morter' },
 		h1: true,
 		mockData: true
+	},
+	{
+		// CNT-6 (D-CNT6-5): the Credits page, its title the <h1> whatever the
+		// content (photo-credits-copy.ts).
+		name: 'credits',
+		path: '/credits',
+		text: { en: 'Photo credits', es: 'Créditos de las fotos', ru: 'Авторы фотографий' },
+		h1: true
 	}
 ];
 

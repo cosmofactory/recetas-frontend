@@ -12,6 +12,8 @@ export type RegionDetail = ValidatedColour<Schemas['RegionDetail']>;
 export type Dish = Schemas['Dish'];
 export type Recipe = Schemas['Recipe'];
 export type Photos = Schemas['Photos'];
+export type PhotoCredit = Schemas['PhotoCredit'];
+export type CreditedPhoto = Schemas['CreditedPhoto'];
 
 // A variation is one dish in one region; its recipe is addressed the same way.
 export type VariationRef = { dishKey: string; regionKey: string };
@@ -27,4 +29,6 @@ export interface CatalogSource {
 	getDish(lang: Lang, dishKey: string): Promise<Dish>;
 	getRecipe(lang: Lang, ref: VariationRef): Promise<Recipe>;
 	getSpainWideRecipe(lang: Lang, ref: SpainWideRef): Promise<Recipe>;
+	// CNT-6: every credited (free) variation photo, for the Credits page.
+	listPhotoCredits(lang: Lang): Promise<CreditedPhoto[]>;
 }

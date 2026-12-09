@@ -12,11 +12,12 @@ export const XHTML_NS = 'http://www.w3.org/1999/xhtml';
 export const SITEMAP_PATH = '/sitemap.xml';
 
 // The mock bundle (content.bundle.json): 17 regions, 9 dishes, 57
-// variations; home and home Popular, every region, every dish with a
-// Variations page (FE-11: 8; Arroz blanco has one variation, so its dish URL
-// 301s to its recipe and is left out) and every variation (its Recipe page,
-// /esp/:variationSlug for the 3 Spanish ones), in en, es and ru.
-export const MOCK_SITEMAP_URL_COUNT = (2 + 17 + 8 + 57) * 3;
+// variations; home, home Popular and the Credits page (CNT-6), every region,
+// every dish with a Variations page (FE-11: 8; Arroz blanco has one
+// variation, so its dish URL 301s to its recipe and is left out) and every
+// variation (its Recipe page, /esp/:variationSlug for the 3 Spanish ones),
+// in en, es and ru.
+export const MOCK_SITEMAP_URL_COUNT = (3 + 17 + 8 + 57) * 3;
 
 export type Alternate = { hreflang: string; href: string };
 

@@ -39,6 +39,25 @@ import {
 } from '../../../../../testutil/hero-preload';
 import { renderKitPage, unmockKit } from '../../../../../testutil/ssr-page';
 import { PAGE_COPY, pageTitle } from '../../../../../testutil/variations-copy';
+import {
+	apiCredit,
+	CREDITED_RECIPE,
+	CREDITED_VARIATIONS,
+	creditedBundle,
+	UNCROPPED_RECIPE,
+	type CreditedVariation
+} from '../../../../../testutil/credited-bundle';
+import {
+	anchorNamed,
+	anchors,
+	creditLines,
+	readText
+} from '../../../../../testutil/credit-line-html';
+import {
+	creditAnchorHref,
+	CREDIT_COPY,
+	CREDIT_TEST_IDS
+} from '../../../../../testutil/photo-credits-copy';
 
 // FE-6 PR 3, the mobile Recipe page (5a) rendered on the server
 // (svelte/server). Mobile README -> Screen 3: sticky top bar (back, title =
@@ -103,7 +122,8 @@ type RenderSpec = {
 const photos = (prefix: string): Photos => ({
 	thumb: `${prefix}/thumb-${PHOTO_SUFFIX}`,
 	card: `${prefix}/card-${PHOTO_SUFFIX}`,
-	hero: `${prefix}/hero-${PHOTO_SUFFIX}`
+	hero: `${prefix}/hero-${PHOTO_SUFFIX}`,
+	credit: null
 });
 
 function fixtureRecipe(spec: RenderSpec): Recipe {
@@ -695,5 +715,143 @@ describe('Recipe page: hero preload (FE-8)', { timeout: COLD_COMPILE_TIMEOUT_MS 
 	it('the preload is in the head, never the body', async () => {
 		const { body } = await renderPage({ lang: 'en', withPhotos: true });
 		expect(imagePreloads(body)).toEqual([]);
+	});
+});
+
+// CNT-6 (D-CNT6-3, D-CNT6-5; owner change 2026-12-09): the credit line
+// under the hero of a recipe whose photo is a free photo. Decisions pinned:
+// - It is one element, data-testid="photo-credit", right after the hero
+//   photo and before the eyebrow (directly under the photo), reading only
+//   "Photo: {author}" in the page's language.
+// - The author name is its one link, to this photo's row on the Credits
+//   page: /:lang/credits#{recipeKey} (the row's id, credits/page.ssr.spec.ts).
+//   No licence, no "cropped", no external link on the recipe page; the full
+//   credit lives on the Credits page.
+// - `credit: null` (a generated photo, or none: the whole vendored bundle)
+//   renders nothing: no element, no "Photo:".
+const CREDITED_ROUTES = {
+	regional: {
+		pageFile: PAGE,
+		routeId: ROUTE_ID
+	},
+	spanish: {
+		pageFile: 'src/routes/[lang=lang]/dishes/[dishKey]/esp/[variationSlug]/+page.svelte',
+		routeId: '/[lang=lang]/dishes/[dishKey]/esp/[variationSlug]'
+	}
+} as const;
+
+// The recipe of a credited fixture variation, as the mock source maps it.
+function creditedRecipe(lang: RecipeLocale, ref: CreditedVariation): Recipe {
+	const recipes = [...buildView(creditedBundle(), lang).recipes.values()];
+	const found = recipes.find(
+		(r) =>
+			r.dishKey === ref.dishKey &&
+			r.regionKey === ref.regionKey &&
+			(r.variationSlug ?? undefined) === ref.variationSlug
+	);
+	expect(found, `fixture: no recipe ${ref.dishKey}/${ref.regionKey}`).toBeDefined();
+	return { ...found!, photos: { ...found!.photos, credit: apiCredit(ref.credit) } as Photos };
+}
+
+function renderCredited(lang: RecipeLocale, ref: CreditedVariation = CREDITED_RECIPE) {
+	const recipe = creditedRecipe(lang, ref);
+	const view = buildView(bundle, lang);
+	const route = ref.variationSlug ? CREDITED_ROUTES.spanish : CREDITED_ROUTES.regional;
+	const place = ref.variationSlug ? `esp/${ref.variationSlug}` : ref.regionKey;
+	const params: Record<string, string> = ref.variationSlug
+		? { lang, dishKey: ref.dishKey, variationSlug: ref.variationSlug }
+		: { lang, dishKey: ref.dishKey, regionKey: ref.regionKey };
+	const data = {
+		origin: ORIGIN,
+		mediaBaseUrl: MEDIA_BASE_URL,
+		regions: view.regions,
+		dishes: view.dishes,
+		recipe
+	};
+	const url = `/${lang}/dishes/${ref.dishKey}/${place}`;
+	return renderKitPage({ ...route, lang, url, params, data });
+}
+
+function recipeCreditText(lang: RecipeLocale, ref: CreditedVariation): string {
+	return `${CREDIT_COPY[lang].photo} ${ref.credit.author}`;
+}
+
+function onlyCreditLine(html: string): string {
+	const lines = creditLines(html);
+	expect(lines.length, `got ${lines.length} data-testid="photo-credit", want 1`).toBe(1);
+	return lines[0];
+}
+
+const SPANISH_CREDITED = CREDITED_VARIATIONS.find((v) => v.variationSlug)!;
+
+describe('Recipe page: photo credit (CNT-6)', { timeout: COLD_COMPILE_TIMEOUT_MS }, () => {
+	for (const lang of RECIPE_LOCALES) {
+		const want = recipeCreditText(lang, CREDITED_RECIPE);
+
+		it(`${lang}: reads "${want}"`, async () => {
+			const { body } = await renderCredited(lang);
+			expect(readText(onlyCreditLine(body))).toBe(want);
+		});
+
+		it(`${lang}: the author links to its row on the Credits page`, async () => {
+			const recipeKey = creditedRecipe(lang, CREDITED_RECIPE).recipeKey;
+			const line = onlyCreditLine((await renderCredited(lang)).body);
+			const author = anchorNamed(line, CREDITED_RECIPE.credit.author);
+			expect(author.href).toBe(creditAnchorHref(lang, recipeKey));
+		});
+
+		it(`${lang}: no credit (the vendored bundle): no credit line and no "${CREDIT_COPY[lang].photo}"`, async () => {
+			const { body } = await renderPage({ lang, withPhotos: true });
+			expect(creditLines(body)).toEqual([]);
+			expect(readText(body)).not.toContain(CREDIT_COPY[lang].photo);
+		});
+	}
+
+	it('the anchor is the recipeKey: /en/credits#tortilla-gal', async () => {
+		const line = onlyCreditLine((await renderCredited('en')).body);
+		expect(anchors(line).map((a) => a.href)).toEqual(['/en/credits#tortilla-gal']);
+	});
+
+	it('the author is the only link: no licence, deed, source or all-credits link', async () => {
+		const line = onlyCreditLine((await renderCredited('es', UNCROPPED_RECIPE)).body);
+		expect(anchors(line).map((a) => a.text)).toEqual([UNCROPPED_RECIPE.credit.author]);
+		const hrefs = anchors(line).map((a) => a.href);
+		expect(
+			hrefs.filter((href) => /^https?:/.test(href)),
+			'got an external link'
+		).toEqual([]);
+	});
+
+	it('shows no licence and no "cropped", even for a cropped photo', async () => {
+		const text = readText(onlyCreditLine((await renderCredited('en')).body));
+		expect(CREDITED_RECIPE.credit.cropped, 'fixture: want a cropped photo').toBe(true);
+		expect(text).not.toContain('CC BY-SA 4.0');
+		expect(text).not.toContain(CREDIT_COPY.en.cropped);
+	});
+
+	it('sits right after the hero photo, before the eyebrow', async () => {
+		const { body } = await renderCredited('en');
+		const heroAt = body.indexOf('dishes/tortilla/gal/hero-c6a1');
+		const creditAt = body.indexOf(`data-testid="${CREDIT_TEST_IDS.line}"`);
+		const eyebrowAt = body.indexOf(`data-testid="${RECIPE_TEST_IDS.eyebrow}"`);
+		expect(
+			[heroAt, creditAt, eyebrowAt].every((i) => i > -1),
+			'want all three'
+		).toBe(true);
+		expect(heroAt, 'want the hero before the credit line').toBeLessThan(creditAt);
+		expect(creditAt, 'want the credit line before the eyebrow').toBeLessThan(eyebrowAt);
+	});
+
+	it('a Spanish recipe links to its own row: /ru/credits#{its recipeKey}', async () => {
+		const recipeKey = creditedRecipe('ru', SPANISH_CREDITED).recipeKey;
+		const line = onlyCreditLine((await renderCredited('ru', SPANISH_CREDITED)).body);
+		expect(readText(line)).toBe(recipeCreditText('ru', SPANISH_CREDITED));
+		expect(anchors(line).map((a) => a.href)).toEqual([creditAnchorHref('ru', recipeKey)]);
+	});
+
+	it('the author is escaped in the HTML and read as written', async () => {
+		const line = onlyCreditLine((await renderCredited('en', SPANISH_CREDITED)).body);
+		expect(line).toContain('Pep &amp; Maria Ferrer');
+		expect(anchorNamed(line, 'Pep & Maria Ferrer').href).toMatch(/^\/en\/credits#/);
 	});
 });

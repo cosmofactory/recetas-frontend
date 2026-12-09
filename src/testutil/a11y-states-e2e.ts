@@ -252,6 +252,9 @@ export const UI_STATES: UiState[] = [
 		layouts: BOTH,
 		enter: popularShown
 	},
+	// CNT-6: the Credits page (empty on the mock bundle; the credited list is
+	// checked by photo-credits.e2e.ts against a fake API).
+	{ name: 'Photo credits', path: '/credits', layouts: BOTH },
 	{
 		name: '404 page',
 		path: '/dishes/nope',

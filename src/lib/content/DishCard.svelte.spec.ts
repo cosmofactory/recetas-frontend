@@ -298,7 +298,8 @@ describe('DishCard: photo', () => {
 			photos: {
 				thumb: 'dishes/tortilla/thumb-1',
 				card: 'dishes/tortilla/card-1',
-				hero: 'dishes/tortilla/hero-1'
+				hero: 'dishes/tortilla/hero-1',
+				credit: null
 			}
 		};
 		const card = await renderCard({ dish, mediaBaseUrl: MEDIA });
@@ -475,7 +476,8 @@ function withCardPhoto(dish: Dish): Dish {
 		photos: {
 			thumb: `dishes/${key}/thumb-1`,
 			card: `dishes/${key}/card-1`,
-			hero: `dishes/${key}/hero-1`
+			hero: `dishes/${key}/hero-1`,
+			credit: null
 		}
 	};
 }
